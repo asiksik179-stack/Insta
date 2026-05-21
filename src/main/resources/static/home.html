@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Insta</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="logo-text">Insta</div>
+    <div class="nav-actions">
+      <button type="button" id="logoutBtn">Выйти</button>
+    </div>
+  </nav>
+  <main class="feed">
+    <div class="welcome-card">
+      <div class="avatar" id="avatar">?</div>
+      <h2 id="welcomeName">Добро пожаловать!</h2>
+      <p id="welcomeEmail"></p>
+      <p style="font-size:13px;color:#8e8e8e;">Вы успешно вошли. Лента появится в следующих версиях.</p>
+    </div>
+  </main>
+  <script src="/js/api.js"></script>
+  <script>
+    requireAuth();
+    const user = getUser();
+    if (user) {
+      document.getElementById('welcomeName').textContent = user.username;
+      document.getElementById('welcomeEmail').textContent = user.email;
+      document.getElementById('avatar').textContent = (user.username[0] || '?').toUpperCase();
+    }
+
+    apiRequest('/me').then(u => {
+      setUser(u);
+      document.getElementById('welcomeName').textContent = u.username;
+      document.getElementById('welcomeEmail').textContent = u.email;
+      document.getElementById('avatar').textContent = (u.username[0] || '?').toUpperCase();
+    }).catch(() => {
+      clearAuth();
+      window.location.href = '/login.html';
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      clearAuth();
+      window.location.href = '/login.html';
+    });
+  </script>
+</body>
+</html>

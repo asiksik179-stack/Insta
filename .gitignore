@@ -1,0 +1,8 @@
+target/
+data/
+application-local.properties
+.idea/
+*.iml
+.classpath
+.project
+.settings/

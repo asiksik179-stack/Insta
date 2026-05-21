@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Insta — Подтверждение</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="page">
+    <div class="layout">
+      <div class="phone-mockup" aria-hidden="true"></div>
+      <div class="auth-column">
+        <div class="card">
+          <div class="logo">
+            <div class="logo-text">Insta</div>
+            <p class="logo-sub">Введите 6-значный код из письма</p>
+          </div>
+          <div id="alert" class="alert alert-error" hidden></div>
+          <p style="text-align:center;font-size:13px;color:#8e8e8e;margin-bottom:8px;" id="emailHint"></p>
+          <form id="verifyForm">
+            <input type="hidden" id="email" name="email">
+            <div class="code-inputs" id="codeInputs">
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 1">
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 2">
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 3">
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 4">
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 5">
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Digit 6">
+            </div>
+            <button type="submit" class="btn-primary" id="submitBtn">Подтвердить</button>
+          </form>
+          <div class="resend">
+            Не получили код?
+            <button type="button" id="resendBtn">Отправить снова</button>
+            <span id="timer"></span>
+          </div>
+        </div>
+        <div class="card compact">
+          <a href="/login.html">Вернуться ко входу</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="/js/api.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const email = params.get('email') || sessionStorage.getItem('verifyEmail') || '';
+    document.getElementById('email').value = email;
+    document.getElementById('emailHint').textContent = email ? `Код отправлен на ${email}` : 'Укажите email при регистрации';
+
+    const inputs = [...document.querySelectorAll('#codeInputs input')];
+    inputs.forEach((inp, i) => {
+      inp.addEventListener('input', () => {
+        inp.value = inp.value.replace(/\D/g, '').slice(0, 1);
+        if (inp.value && i < inputs.length - 1) inputs[i + 1].focus();
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !inp.value && i > 0) inputs[i - 1].focus();
+      });
+      inp.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const paste = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+        paste.split('').forEach((ch, j) => { if (inputs[j]) inputs[j].value = ch; });
+        if (paste.length === 6) inputs[5].focus();
+      });
+    });
+
+    function getCode() {
+      return inputs.map(i => i.value).join('');
+    }
+
+    const alertEl = document.getElementById('alert');
+    const submitBtn = document.getElementById('submitBtn');
+    const resendBtn = document.getElementById('resendBtn');
+    let cooldown = 0;
+
+    function startCooldown(sec) {
+      cooldown = sec;
+      resendBtn.disabled = true;
+      const timerEl = document.getElementById('timer');
+      const tick = () => {
+        if (cooldown <= 0) {
+          resendBtn.disabled = false;
+          timerEl.textContent = '';
+          return;
+        }
+        timerEl.textContent = ` (${cooldown}с)`;
+        cooldown--;
+        setTimeout(tick, 1000);
+      };
+      tick();
+    }
+
+    document.getElementById('verifyForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = getCode();
+      if (code.length !== 6) {
+        showAlert(alertEl, 'Введите все 6 цифр');
+        return;
+      }
+      if (!email) {
+        showAlert(alertEl, 'Email не указан');
+        return;
+      }
+      submitBtn.disabled = true;
+      showAlert(alertEl, '');
+      try {
+        const data = await apiRequest('/verify', {
+          method: 'POST',
+          body: JSON.stringify({ email, code })
+        });
+        setToken(data.token);
+        setUser(data.user);
+        window.location.href = '/home.html';
+      } catch (err) {
+        showAlert(alertEl, err.message);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    resendBtn.addEventListener('click', async () => {
+      if (!email) { showAlert(alertEl, 'Email не указан'); return; }
+      try {
+        await apiRequest('/resend-code', {
+          method: 'POST',
+          body: JSON.stringify({ email })
+        });
+        showAlert(alertEl, 'Код отправлен повторно', 'success');
+        startCooldown(60);
+      } catch (err) {
+        showAlert(alertEl, err.message);
+      }
+    });
+
+    startCooldown(0);
+  </script>
+</body>
+</html>

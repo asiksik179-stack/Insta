@@ -1,0 +1,7 @@
+# Скопируйте этот файл как application-local.properties
+# и вставьте пароль приложения Gmail (16 символов, без пробелов).
+#
+# Как получить пароль: https://myaccount.google.com/apppasswords
+# (нужна двухфакторная аутентификация в Google)
+
+spring.mail.password=ВСТАВЬТЕ_ПАРОЛЬ_ПРИЛОЖЕНИЯ_СЮДА
